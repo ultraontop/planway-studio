@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dance Floor · Planway Studio</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../shared/styles.css">
+  <link rel="stylesheet" href="./floor.css">
+</head>
+<body class="floor">
+  <aside class="panel" aria-label="Floor settings">
+    <h1>Dance floor</h1>
+
+    <section>
+      <h2>Floor size</h2>
+      <label class="field">Quick size <select autocomplete="off" id="preset"></select></label>
+      <div class="measure" data-prop="floorW">
+        <span class="scrub-label" title="Drag left or right">Width</span>
+        <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="Floor width, feet"> ft</label>
+        <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="Floor width, inches"> in</label>
+      </div>
+      <div class="measure" data-prop="floorH">
+        <span class="scrub-label" title="Drag left or right">Height</span>
+        <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="Floor height, feet"> ft</label>
+        <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="Floor height, inches"> in</label>
+      </div>
+      <label class="field">Floor color <button type="button" class="swatch" data-color="floor" aria-haspopup="dialog"></button></label>
+      <div id="dpiBox"></div>
+    </section>
+
+    <section>
+      <h2>Add to the floor</h2>
+      <div class="add">
+        <button type="button" id="addStarter" class="wide">Checkerboard starter</button>
+        <button type="button" id="addBox">▢ Box</button>
+        <button type="button" id="addCircle">◯ Circle</button>
+        <label class="button">Logo or picture<input autocomplete="off" id="logoFile" type="file" accept="image/*,.svg,.ai,.pdf,.eps" hidden></label>
+      </div>
+      <p class="hint" id="fileStatus" role="status">SVG, AI, PDF, PNG, JPG, WebP, GIF or BMP, or drop a file on the floor. EPS isn’t supported.</p>
+    </section>
+
+    <section>
+      <h2>Keyboard</h2>
+      <dl class="keys">
+        <div><dt>Undo, redo</dt><dd>Ctrl Z, Ctrl Y</dd></div>
+        <div><dt>Move 1 in</dt><dd>Arrows</dd></div>
+        <div><dt>Move 1 ft</dt><dd>Shift Arrows</dd></div>
+        <div><dt>Duplicate</dt><dd>Ctrl D</dd></div>
+        <div><dt>Delete</dt><dd>Delete</dd></div>
+        <div><dt>Deselect</dt><dd>Esc</dd></div>
+        <div><dt>Zoom, fit</dt><dd>Ctrl + −, Ctrl 0</dd></div>
+        <div><dt>Save as PDF</dt><dd>Ctrl S</dd></div>
+      </dl>
+    </section>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <dl class="stats">
+        <div><dt id="statSize">–</dt><dd>Floor size</dd></div>
+        <div><dt id="statLayers">0</dt><dd>Layers</dd></div>
+      </dl>
+      <div class="actions">
+        <div class="history" role="group" aria-label="History">
+          <button type="button" id="undoButton" title="Undo (Ctrl+Z)">↶ Undo</button>
+          <button type="button" id="redoButton" title="Redo (Ctrl+Y or Ctrl+Shift+Z)">↷ Redo</button>
+        </div>
+        <button type="button" id="resetAll">Reset / Clear All</button>
+        <button type="button" id="savePdf" class="primary">Save as PDF</button>
+      </div>
+      <p class="hint" id="saveStatus" role="status">Downloads a PDF at your exact floor size.</p>
+    </div>
+    <div id="stage"><div id="board"></div></div>
+    <div class="zoombar" role="group" aria-label="Zoom the preview">
+      <button type="button" id="zoomOut" class="step" aria-label="Zoom out" title="Zoom out">−</button>
+      <input autocomplete="off" id="zoom" type="range" min="0" max="1000" step="1" aria-label="Zoom">
+      <button type="button" id="zoomIn" class="step" aria-label="Zoom in" title="Zoom in">+</button>
+      <output id="zoomValue" for="zoom">–</output>
+      <button type="button" id="zoomFit">Fit</button>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="Layers">
+    <section class="card">
+      <h2>Layers</h2>
+      <ul id="layers" class="layers"></ul>
+      <div class="buttons layer-tools">
+        <button type="button" id="layerUp" title="Bring forward">↑</button>
+        <button type="button" id="layerDown" title="Send backward">↓</button>
+        <button type="button" id="layerCopy">Duplicate</button>
+        <button type="button" id="layerDelete">Delete</button>
+      </div>
+    </section>
+
+    <p class="hint" id="nothing">Click a shape on the floor, or a layer above, to change it.</p>
+
+    <div id="props" hidden>
+      <section class="card">
+        <h2>Opacity</h2>
+        <div class="scrub" data-num="opacity">
+          <div class="scrub-row">
+            <span class="scrub-label" title="Drag left or right">Layer opacity</span>
+            <span class="scrub-value"><input autocomplete="off" type="number" min="0" max="100" step="1" aria-label="Opacity"><span>%</span></span>
+          </div>
+          <input autocomplete="off" type="range" min="0" max="100" step="1" aria-label="Opacity slider">
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Size and place</h2>
+        <label class="field">Name <input autocomplete="off" id="layerName" type="text"></label>
+        <div class="measure" data-prop="w">
+          <span class="scrub-label" title="Drag left or right">Width</span>
+          <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="Width, feet"> ft</label>
+          <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="Width, inches"> in</label>
+        </div>
+        <div class="measure" data-prop="h">
+          <span class="scrub-label" title="Drag left or right">Height</span>
+          <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="Height, feet"> ft</label>
+          <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="Height, inches"> in</label>
+        </div>
+        <div class="measure" data-prop="x">
+          <span class="scrub-label" title="Drag left or right">From left</span>
+          <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="From left, feet"> ft</label>
+          <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="From left, inches"> in</label>
+        </div>
+        <div class="measure" data-prop="y">
+          <span class="scrub-label" title="Drag left or right">From top</span>
+          <label><input autocomplete="off" type="number" step="1" data-unit="ft" aria-label="From top, feet"> ft</label>
+          <label><input autocomplete="off" type="number" step="0.5" data-unit="in" aria-label="From top, inches"> in</label>
+        </div>
+        <div class="scrub" data-num="rotate">
+          <div class="scrub-row">
+            <span class="scrub-label" title="Drag left or right">Rotation</span>
+            <span class="scrub-value"><input autocomplete="off" type="number" min="-180" max="180" step="1" aria-label="Rotation in degrees"><span>°</span></span>
+          </div>
+          <input autocomplete="off" type="range" min="-180" max="180" step="1" aria-label="Rotation slider">
+        </div>
+        <div class="segmented" role="group" aria-label="Common rotations">
+          <button type="button" data-turn="0">0°</button>
+          <button type="button" data-turn="45">45°</button>
+          <button type="button" data-turn="90">90°</button>
+        </div>
+        <label class="check field"><input autocomplete="off" id="lock" type="checkbox"> Keep proportions</label>
+        <div class="buttons">
+          <button type="button" id="center">Center</button>
+          <button type="button" id="fillFloor">Fill floor</button>
+          <label class="button" id="replaceRow">Replace picture<input autocomplete="off" id="replaceFile" type="file" accept="image/*,.svg,.ai,.pdf,.eps" hidden></label>
+        </div>
+        <p class="hint" id="pictureInfo"></p>
+      </section>
+
+      <section class="card" data-logo>
+        <h2>Logo color</h2>
+        <label class="check field"><input autocomplete="off" id="tint" type="checkbox"> Color overlay</label>
+        <div id="tintOptions">
+          <label class="field">Overlay color <button type="button" class="swatch" data-color="tintColor" aria-haspopup="dialog"></button></label>
+          <div class="segmented" role="group" aria-label="Common overlay colors">
+            <button type="button" data-tint="#ffffff">White</button>
+            <button type="button" data-tint="#111111">Black</button>
+            <button type="button" data-tint="#b8924a">Gold</button>
+          </div>
+          <div class="scrub" data-num="tintAmount">
+            <div class="scrub-row">
+              <span class="scrub-label" title="Drag left or right">Strength</span>
+              <span class="scrub-value"><input autocomplete="off" type="number" min="0" max="100" step="1" aria-label="Overlay strength"><span>%</span></span>
+            </div>
+            <input autocomplete="off" type="range" min="0" max="100" step="1" aria-label="Overlay strength slider">
+          </div>
+        </div>
+        <label class="check field"><input autocomplete="off" id="knockout" type="checkbox"> Remove white background</label>
+        <p class="hint">Removing white also clears white parts inside the logo.</p>
+      </section>
+
+      <section class="card" data-shapes>
+        <h2>Fill and pattern</h2>
+        <label class="check field"><input autocomplete="off" id="fill" type="checkbox"> Fill the shape</label>
+        <div id="fillOptions">
+          <label class="field">Color <button type="button" class="swatch" data-color="color" aria-haspopup="dialog"></button></label>
+          <label class="field">Pattern
+            <select autocomplete="off" id="pattern">
+              <option value="solid">Solid</option>
+              <option value="checker">Checkerboard</option>
+              <option value="stripes">Stripes</option>
+              <option value="dots">Dots</option>
+            </select>
+          </label>
+          <div id="patternOptions">
+            <label class="field">Pattern color <button type="button" class="swatch" data-color="color2" aria-haspopup="dialog"></button></label>
+            <div class="buttons"><button type="button" id="swapColors">Swap colors</button></div>
+            <div class="scrub" data-num="cell">
+              <div class="scrub-row">
+                <span class="scrub-label" title="Drag left or right">Square size</span>
+                <span class="scrub-value"><input autocomplete="off" type="number" min="1" max="240" step="1" aria-label="Square size in inches"><span>in</span></span>
+              </div>
+              <input autocomplete="off" type="range" min="2" max="72" step="1" aria-label="Square size slider">
+            </div>
+            <div class="scrub" data-num="angle">
+              <div class="scrub-row">
+                <span class="scrub-label" title="Drag left or right">Angle</span>
+                <span class="scrub-value"><input autocomplete="off" type="number" min="-180" max="180" step="1" aria-label="Pattern angle"><span>°</span></span>
+              </div>
+              <input autocomplete="off" type="range" min="-90" max="90" step="1" aria-label="Angle slider">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-shapes>
+        <h2>Stroke</h2>
+        <label class="check field"><input autocomplete="off" id="stroke" type="checkbox"> Add a stroke</label>
+        <div id="strokeOptions">
+          <label class="field">Color <button type="button" class="swatch" data-color="strokeColor" aria-haspopup="dialog"></button></label>
+          <div class="scrub" data-num="strokeWidth">
+            <div class="scrub-row">
+              <span class="scrub-label" title="Drag left or right">Width</span>
+              <span class="scrub-value"><input autocomplete="off" type="number" min="0.25" max="48" step="0.25" aria-label="Stroke width in inches"><span>in</span></span>
+            </div>
+            <input autocomplete="off" type="range" min="0.25" max="12" step="0.25" aria-label="Stroke width slider">
+          </div>
+          <div class="segmented" id="strokeAt" role="group" aria-label="Where the stroke sits">
+            <button type="button" data-at="inside">Inside</button>
+            <button type="button" data-at="middle">Middle</button>
+            <button type="button" data-at="outside">Outside</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/picker.js"></script>
+  <script src="../../shared/pdf-read.js"></script>
+  <script src="./vector.js"></script>
+  <script src="../../shared/dpi.js"></script>
+  <script src="./floor-pdf.js"></script>
+  <script src="./floor.js"></script>
+</body>
+</html>
