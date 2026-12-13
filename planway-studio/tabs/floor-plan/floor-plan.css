@@ -1,0 +1,44 @@
+/* The floor plan tab. The look of the controls comes from ../shared/styles.css. */
+body.plan { grid-template-columns: 19rem minmax(0, 1fr) 17rem; }
+
+.inspector .card { margin-bottom: .75rem; padding: .85rem; background: var(--card); border-radius: 12px; box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 1px 3px rgb(0 0 0 / .05); }
+.inspector .card > :last-child { margin-bottom: 0; }
+.plan .field input[type="number"], .plan .field input[type="text"] { width: 100%; min-width: 0; }
+
+.add { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.add .wide { grid-column: 1 / -1; }
+.plan button:disabled { opacity: .45; cursor: default; }
+
+.plan .swatches { grid-template-columns: repeat(3, 1fr); }
+
+.layers { list-style: none; margin: 0; padding: 2px; max-height: 15rem; overflow-y: auto; background: var(--window); border-radius: 8px; }
+.layers li { display: flex; align-items: center; gap: .3rem; padding: .15rem .3rem; border-radius: 6px; cursor: pointer; }
+.layers li + li { margin-top: 2px; }
+.layers li[aria-selected="true"] { background: var(--blue); color: #fff; }
+.layers li.off .layer-name { opacity: .45; }
+.layers button { flex: none; width: 1.5rem; height: 1.5rem; padding: 0; background: transparent; box-shadow: none; color: inherit; line-height: 1; }
+.layers button[aria-pressed="false"] { opacity: .35; }
+.layers button:hover { background: rgb(118 118 128 / .22); }
+.layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-tools { margin-bottom: .4rem; }
+.layer-tools button { flex: 1; padding-inline: .3rem; }
+
+/* ---------- The sheet ---------- */
+.plan #stage { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; padding: 1.25rem 1.5rem 4.5rem; }
+#sheet { flex: none; margin: auto; }
+#sheet svg { display: block; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 10px 30px rgb(0 0 0 / .16); user-select: none; }
+#sheet [data-id] { cursor: move; touch-action: none; }
+#sheet [data-locked] { cursor: pointer; }
+.selection { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.handle.turn { cursor: grab; }
+.clash { fill: rgb(255 59 48 / .16); stroke: #ff3b30; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.handle { fill: #fff; stroke: var(--blue); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: nwse-resize; touch-action: none; }
+
+@media screen and (max-width: 1150px) and (min-width: 761px) {
+  body.plan { grid-template-columns: 16rem minmax(0, 1fr) 15rem; }
+  body.plan .inspector { display: block; position: static; width: auto; max-height: none; border-radius: 0; box-shadow: none; border-left: 1px solid var(--separator); }
+}
+@media screen and (max-width: 760px) {
+  body.plan main { order: -2; }
+  .plan #stage { height: 70vh; }
+}

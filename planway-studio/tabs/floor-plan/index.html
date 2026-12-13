@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Floor Plan · Planway Studio</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../shared/styles.css">
+  <link rel="stylesheet" href="./floor-plan.css">
+</head>
+<body class="plan">
+  <aside class="panel" aria-label="Floor plan settings">
+    <h1>Floor plan</h1>
+    <form id="settings" autocomplete="off">
+      <section>
+        <h2>Ground size</h2>
+        <div class="pair">
+          <label class="field">Width (ft) <input id="groundW" type="number" min="5" max="2000" step="any" inputmode="decimal" placeholder="e.g. 60"></label>
+          <label class="field">Height (ft) <input id="groundH" type="number" min="5" max="2000" step="any" inputmode="decimal" placeholder="e.g. 40"></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Tables</h2>
+        <div class="pair">
+          <label class="field">How many <input id="count" type="number" min="0" max="300" step="1" inputmode="numeric" placeholder="e.g. 12"></label>
+          <label class="field">Shape
+            <select id="shape">
+              <option value="round">Round</option>
+              <option value="rect">Rectangle</option>
+            </select>
+          </label>
+        </div>
+        <div class="pair">
+          <label class="field"><span id="sizeLabel">Diameter (ft)</span> <input id="size" type="number" min="1" max="40" step="any" inputmode="decimal" placeholder="e.g. 5"></label>
+          <label class="field" id="depthRow" hidden>Width (ft) <input id="depth" type="number" min="1" max="40" step="any" inputmode="decimal" placeholder="e.g. 3"></label>
+        </div>
+        <div class="buttons"><button type="button" id="arrange">Arrange tables again</button></div>
+        <p class="hint">Changing the ground or table details places the tables again. Undo brings the last layout back.</p>
+      </section>
+
+      <section>
+        <h2>Add to the floor</h2>
+        <div class="add">
+          <button type="button" data-add="couple">Couple</button>
+          <button type="button" data-add="band">Band / DJ</button>
+          <button type="button" data-add="photo">Photography</button>
+          <button type="button" data-add="table">Table</button>
+          <button type="button" data-add="entrance">Entrance</button>
+          <button type="button" data-add="buffet">Buffet</button>
+          <button type="button" data-add="bar">Bar</button>
+          <button type="button" data-add="dance">Dance floor</button>
+          <button type="button" data-add="custom" class="wide">Custom block</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Event details</h2>
+        <label class="field">Couple name (top) <input id="couple" type="text" placeholder="e.g. Amaya &amp; Nimal"></label>
+        <label class="field">Heading under it <input id="heading" type="text" placeholder="e.g. Reception floor plan"></label>
+        <label class="field">Venue / hotel / villa (bottom) <input id="venue" type="text" placeholder="Venue name"></label>
+        <label class="field">Wedding date <input id="date" type="text" placeholder="e.g. 14 February 2027"></label>
+        <label class="field">Note at the bottom <input id="note" type="text" placeholder="Optional"></label>
+      </section>
+
+      <section>
+        <h2>Fonts</h2>
+        <label class="field">Names and headings <button type="button" id="headFont" aria-haspopup="dialog"></button></label>
+        <label class="field">Numbers and labels <button type="button" id="labelFont" aria-haspopup="dialog"></button></label>
+      </section>
+
+      <section>
+        <h2>Colors</h2>
+        <div class="swatches">
+          <label>Page <button type="button" class="swatch" data-color="page" aria-haspopup="dialog"></button></label>
+          <label>Ground <button type="button" class="swatch" data-color="ground" aria-haspopup="dialog"></button></label>
+          <label>Tables <button type="button" class="swatch" data-color="table" aria-haspopup="dialog"></button></label>
+          <label>Outline <button type="button" class="swatch" data-color="line" aria-haspopup="dialog"></button></label>
+          <label>Numbers <button type="button" class="swatch" data-color="ink" aria-haspopup="dialog"></button></label>
+          <label>Headings <button type="button" class="swatch" data-color="title" aria-haspopup="dialog"></button></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Page</h2>
+        <label class="field">Orientation
+          <select id="orientation">
+            <option value="auto">Match the ground</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </label>
+        <label class="check field"><input id="grid" type="checkbox"> Show a 5 ft grid</label>
+      </section>
+    </form>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <dl class="stats">
+        <div><dt id="statGround">–</dt><dd>Ground</dd></div>
+        <div><dt id="statTables">0</dt><dd>Tables</dd></div>
+        <div><dt id="statGap">–</dt><dd>Closest tables</dd></div>
+      </dl>
+      <div class="actions">
+        <div class="history" role="group" aria-label="History">
+          <button type="button" id="undoButton" title="Undo (Ctrl+Z)">↶ Undo</button>
+          <button type="button" id="redoButton" title="Redo (Ctrl+Y or Ctrl+Shift+Z)">↷ Redo</button>
+        </div>
+        <button type="button" id="reset">Reset / Clear All</button>
+        <button type="button" class="primary" data-pdf="a4">PDF A4</button>
+        <button type="button" class="primary" data-pdf="a3">PDF A3</button>
+      </div>
+      <p class="hint" id="status" role="status">Enter the ground size to begin.</p>
+      <ul id="notices" class="notices" aria-live="polite"></ul>
+    </div>
+    <div id="stage"><div id="sheet"></div></div>
+    <div class="zoombar" role="group" aria-label="Zoom the preview">
+      <button type="button" id="zoomOut" class="step" aria-label="Zoom out" title="Zoom out">−</button>
+      <button type="button" id="zoomFit">Fit</button>
+      <button type="button" id="zoomIn" class="step" aria-label="Zoom in" title="Zoom in">+</button>
+      <output id="zoomValue">100%</output>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="Layers">
+    <section class="card">
+      <h2>Layers</h2>
+      <ul id="layers" class="layers"></ul>
+      <div class="buttons layer-tools">
+        <button type="button" id="layerUp" title="Bring forward">↑</button>
+        <button type="button" id="layerDown" title="Send backward">↓</button>
+        <button type="button" id="layerCopy">Duplicate</button>
+        <button type="button" id="layerDelete">Delete</button>
+      </div>
+      <div class="buttons"><button type="button" id="renumber">Renumber tables</button></div>
+    </section>
+
+    <p class="hint" id="nothing">Click a table or block, or a layer above, to change it.</p>
+
+    <form id="props" class="card" autocomplete="off" hidden>
+      <h2>Selected item</h2>
+      <label class="field">Label <input id="pLabel" type="text"></label>
+      <label class="field">Shape
+        <select id="pShape">
+          <option value="round">Round</option>
+          <option value="rect">Rectangle</option>
+        </select>
+      </label>
+      <div class="pair">
+        <label class="field">Width (ft) <input id="pW" type="number" min="0.5" step="0.5"></label>
+        <label class="field">Height (ft) <input id="pH" type="number" min="0.5" step="0.5"></label>
+        <label class="field">From left (ft) <input id="pX" type="number" step="0.5"></label>
+        <label class="field">From top (ft) <input id="pY" type="number" step="0.5"></label>
+      </div>
+      <label class="field">Rotation (°) <input id="pRotate" type="number" min="-180" max="180" step="15"></label>
+      <div class="swatches">
+        <label>Fill <button type="button" class="swatch" data-item="fill" aria-haspopup="dialog"></button></label>
+        <label>Outline <button type="button" class="swatch" data-item="line" aria-haspopup="dialog"></button></label>
+        <label>Text <button type="button" class="swatch" data-item="ink" aria-haspopup="dialog"></button></label>
+      </div>
+      <label class="check field"><input id="pLock" type="checkbox"> Lock in place</label>
+      <div class="buttons"><button type="button" id="pColors">Use standard colors</button></div>
+    </form>
+
+    <section class="card">
+      <h2>Keyboard</h2>
+      <dl class="keys">
+        <div><dt>Undo, redo</dt><dd>Ctrl Z, Ctrl Y</dd></div>
+        <div><dt>Move 6 in</dt><dd>Arrows</dd></div>
+        <div><dt>Move 2 ft</dt><dd>Shift Arrows</dd></div>
+        <div><dt>Duplicate</dt><dd>Ctrl D</dd></div>
+        <div><dt>Delete</dt><dd>Delete</dd></div>
+        <div><dt>Deselect</dt><dd>Esc</dd></div>
+        <div><dt>Save A4 PDF</dt><dd>Ctrl S</dd></div>
+      </dl>
+    </section>
+  </aside>
+
+  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/picker.js"></script>
+  <script src="../../shared/font-list.js"></script>
+  <script src="../../shared/fonts.js"></script>
+  <script src="../../shared/brand.js"></script>
+  <script src="./layout.js"></script>
+  <script src="./scene.js"></script>
+  <script src="./pdf.js"></script>
+  <script src="./planner.js"></script>
+</body>
+</html>
