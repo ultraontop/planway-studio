@@ -2,37 +2,44 @@
 
 A static site: plain HTML, CSS and JavaScript. No build step, no server code.
 
-## Run
-
-Open `index.html` in Chrome or Edge.
-
-## Deploy to Vercel
-
-Import this folder as a project (or run `vercel` inside it). Framework preset: **Other**.
-Leave the build command and output directory empty.
-
-**Before publishing, check the font licences.** `shared/fonts/Bralef.otf` (ErmediaStudio) is used for
-section titles and `shared/fonts/Wasted-Vindey.ttf` (Koplexs Studio) is a board font. Putting a font
-file on a website usually needs a web licence. Montserrat is free to host (SIL Open Font License).
-
-## Folders
+## Layout
 
 | Path | What is in it |
 | --- | --- |
-| `index.html` | The frame: logo, tabs, footer |
-| `shared/` | Theme, tab switching, font library, color picker |
-| `tabs/seating-chart/` | Seating chart signs |
-| `tabs/floor-plan/` | Floor plan and table layout, A4 and A3 PDF |
-| `tabs/dance-floor/` | Dance floor designer |
-| `assets/` | Logos and favicon |
+| `planway-studio/` | **The website.** Only this folder is published. |
+| `planway-studio/index.html` | The top bar: logo, tabs, dots, print guides, theme, reset, footer |
+| `planway-studio/shared/` | Theme and styles, saving, Undo/Redo, messages, canvas keys, fonts, color picker |
+| `planway-studio/tabs/` | `floor-plan/`, `seating-chart/`, `dance-floor/` |
+| `planway-studio/assets/` | Logos, favicon, link-preview image |
+| `_archive/` | The earlier version of the site and the original font folders (not published) |
+| `_design/` | Illustrator sources, original SVG logos, print PDF (not published) |
 
-To add a tool, make `tabs/<name>/index.html` and add one link to the `<nav>` in `index.html`.
-Use lower-case names with no spaces.
+## Run
 
-## Good to know
+Open `planway-studio/index.html` in Chrome or Edge.
 
-- Nothing is saved. Every tab starts blank when the site is opened or reloaded; switching tabs keeps the work.
-- Google Fonts need an internet connection. Built-in and uploaded fonts work offline.
-- The font names in `shared/font-list.js` come from <https://fonts.google.com/metadata/fonts>.
+## Deploy to Vercel
+
+Import this folder as a project (or run `vercel` inside it). `vercel.json` already points at
+`planway-studio/`, so leave the build settings empty.
+
+**Before publishing, check the font licences.** The `SFUIDisplay-*` files (website text) are Apple's,
+whose licence does not allow web hosting. `Bralef` (ErmediaStudio) and `Wasted-Vindey` (Koplexs Studio)
+need web licences. Montserrat is free to host (SIL Open Font License).
+
+After the site has a domain, put it in front of the `og:image` paths so link previews show the picture.
+
+## Saved work
+
+Each tool saves to this browser only: settings in `localStorage` (with a schema version),
+pictures and uploaded fonts in `IndexedDB`. **Reset / Clear All** empties one tool;
+**Reset workspace** in the top bar deletes everything. Guest names are stored unencrypted,
+so reset after working on a shared computer.
+
+## Adding a tool
+
+Make `planway-studio/tabs/<name>/index.html` and add one link to the `<nav>` in `planway-studio/index.html`.
+Load `shared/store.js`, `toast.js`, `frame.js` and `undo.js` before the tool's own script and `canvas.js`
+after it. Use lower-case names with no spaces.
 
 © 2026 Mentract Labs. All rights reserved.
