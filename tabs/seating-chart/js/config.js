@@ -21,7 +21,7 @@ const FONTS = [
   ['Chart Roman', 'Engraved serif', [400, 500, 600, 700, 800, 900]],
   ['Chart Garamond', 'Garamond', [300, 400, 500, 600, 700]],
   ['Chart Clean', 'Clean sans'],
-  ['Chart SF', 'SF / system'],
+  ['Chart SF', 'SF UI Display', EVERY_WEIGHT],
   ['Chart Wasted', 'Wasted Vindey', [400]],
   ['Chart Flourish', 'Flourish (Gabriola)'],
   ['Chart Palatino', 'Palatino'],

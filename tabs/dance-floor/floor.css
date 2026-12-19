@@ -7,7 +7,7 @@ body.floor { grid-template-columns: 18rem minmax(0, 1fr) 17rem; }
 .add { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
 .add .button, .add .wide { grid-column: 1 / -1; text-align: center; }
 .add .button.off { opacity: .45; cursor: default; }
-.size-needed { margin: 3rem 1rem; color: var(--secondary); text-align: center; }
+#board .empty-state { margin: 3rem auto; }
 
 /* Feet and inches on one line, with the name to drag. */
 .measure { display: grid; grid-template-columns: 4.2rem 1fr 1fr; align-items: center; gap: .4rem; margin: .5rem 0; }

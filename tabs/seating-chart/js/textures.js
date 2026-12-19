@@ -2,8 +2,8 @@
 
 /* Textures behind the boards: built-in paper grains, or the user's own images,
    on the canvas, the background or both. state.textures holds one choice per
-   sign and layer. Imported pictures last for this visit only.
-   Uses state, $, el and update from app.js. */
+   sign and layer. Imported pictures are saved with the workspace.
+   Uses state, $, el, update, store and toast. */
 
 const textures = (() => {
   const BUILT_IN = [
@@ -183,10 +183,12 @@ const textures = (() => {
         last = id;
       } catch {
         failed.push(file.name);
+        continue;
       }
+      store.files.put('texture', id, name, file).catch(() => toast(`This browser can’t save ${name}; add it again next time.`));
     }
     if (last) choose(last);
-    if (failed.length) $('texStatus').textContent = `Couldn’t open ${failed.join(', ')}. Use a PNG, JPG or WebP picture.`;
+    if (failed.length) toast(`Couldn’t open ${failed.join(', ')}. Use a PNG, JPG or WebP picture.`);
   }
 
   function remove() {
@@ -195,8 +197,17 @@ const textures = (() => {
     for (const board of state.textures) for (const where of Object.keys(board)) if (board[where].id === id) delete board[where];
     URL.revokeObjectURL(images.get(id).url);
     images.delete(id);
+    store.files.remove('texture', id);
     sync();
     update();
+  }
+
+  // Brings back the saved pictures. Resolves to true when there were any.
+  async function restore() {
+    const saved = await store.files.all('texture');
+    for (const picture of saved) await remember(picture.id, picture.name, picture.blob).catch(() => toast(`Couldn’t reopen ${picture.name}.`));
+    if (saved.length) sync();
+    return saved.length > 0;
   }
 
   function setup() {
@@ -217,5 +228,5 @@ const textures = (() => {
     sync();
   }
 
-  return { apply, setup, sync };
+  return { apply, restore, setup, sync };
 })();

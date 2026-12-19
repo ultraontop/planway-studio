@@ -32,8 +32,11 @@ const DEFAULTS = {
   dpi: 150,
 };
 
-// Every visit starts fresh: nothing is read from, or written to, browser storage.
-const state = structuredClone(DEFAULTS);
+// The saved chart, with anything damaged left at its default.
+const state = store.merge(structuredClone(DEFAULTS), store.load('seating-chart') || undefined);
+if (!['split', 'tables', 'az'].includes(state.mode)) state.mode = DEFAULTS.mode;
+if (!(state.colors.length === 2 && state.colors.every((c) => c?.bg && c.canvas && c.text && c.accent))) state.colors = structuredClone(DEFAULTS.colors);
+if (!(state.textures.length === 2 && state.textures.every((t) => t && typeof t === 'object'))) state.textures = [{}, {}];
 
 const $ = (id) => document.getElementById(id);
 

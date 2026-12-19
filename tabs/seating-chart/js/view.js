@@ -70,7 +70,9 @@ async function render() {
 
   $('savePdf').disabled = !hasSize();
   if (!hasSize()) {
-    stage.append(el('p', 'size-needed', 'Enter a sign size to see the boards.'));
+    const empty = el('div', 'empty-state');
+    empty.append(el('strong', '', 'No boards yet'), el('p', '', 'Enter a sign size to see them.'));
+    stage.append(empty);
     stage.classList.remove('zoomed', 'stacked');
     $('notices').replaceChildren();
     $('statGuests').textContent = guests.length;
@@ -229,6 +231,19 @@ function setupZoom() {
   for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { drag = null; });
 }
 
+// Where the sign is cut, and where lettering should stay clear of the cut.
+const SAFE_INCHES = 0.5;
+function printGuides(frame, trim, safe) {
+  let guides = frame.querySelector(':scope > .guides');
+  if (!guides) {
+    guides = el('div', 'guides');
+    guides.append(el('i', 'trim'), el('i', 'safe'), el('b', '', 'Red: cut line · Blue: 0.5 in safe area'));
+    frame.append(guides);
+  }
+  guides.querySelector('.trim').style.inset = `${trim}px`;
+  guides.querySelector('.safe').style.inset = `${safe}px`;
+}
+
 function scaleSheets() {
   const stage = $('stage');
   const frames = [...stage.querySelectorAll('.sheet-frame')];
@@ -258,6 +273,7 @@ function scaleSheets() {
     frame.style.width = `${w * scale}px`;
     frame.style.height = `${h * scale}px`;
     frame.firstElementChild.style.transform = `scale(${scale})`;
+    printGuides(frame, size.bleed * 96 * scale, (size.bleed + SAFE_INCHES) * 96 * scale);
   }
   textStyle.mark();
 }

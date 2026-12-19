@@ -21,8 +21,15 @@
     return { w: 0, h: 0, color: '#ffffff', next: 1, dpi: 150, layers: [] };
   }
 
-  // Every visit starts fresh: nothing is read from, or written to, browser storage.
-  let floor = starting();
+  // The saved floor, with anything damaged or unknown left out.
+  function restore() {
+    const next = store.merge(starting(), store.load('dance-floor') || undefined);
+    const sound = (l) => l && ['id', 'x', 'y', 'w', 'h'].every((key) => Number.isFinite(l[key])) && ['box', 'circle', 'logo'].includes(l.type);
+    next.layers = next.layers.filter(sound).map((l) => ({ ...BASE, ...l }));
+    return next;
+  }
+
+  let floor = restore();
 
   let selected = null;
   let scale = 1; // screen pixels per inch
@@ -113,58 +120,37 @@
       notes = await remember(id, file.name, file);
     } catch (error) {
       console.warn(error);
+      toast(`Couldn’t open ${file.name}.`);
       $('fileStatus').textContent = `Couldn’t open ${file.name}. ${error.friendly ? error.message : 'Use SVG, AI, PDF, PNG or JPG; PSD and TIFF files can’t be read here.'}`;
       return null;
     }
     $('fileStatus').textContent = [`Added ${file.name}.`, ...notes].join(' ');
+    store.files.put('dance', id, file.name, file).catch(() => toast(`This browser can’t save ${file.name}; add it again next time.`));
     return { id, name: file.name.replace(/\.[^.]+$/, ''), ...assets.get(id) };
   }
 
-  /* ---------- History ---------- */
-  const past = [];
-  const future = [];
-  let present = JSON.stringify(floor);
-  let pending = 0;
-
-  function commit() {
-    clearTimeout(pending);
-    pending = 0;
-    const now = JSON.stringify(floor);
-    if (now !== present) {
-      past.push(present);
-      if (past.length > 100) past.shift();
-      future.length = 0;
-      present = now;
-    }
-    historyButtons();
-  }
+  /* ---------- History and saving ---------- */
+  const autosave = store.autosave('dance-floor', () => floor);
+  const timeline = createHistory({
+    read: () => JSON.stringify(floor),
+    write: (snapshot) => {
+      floor = JSON.parse(snapshot);
+      if (!current()) selected = null;
+      picker.close();
+      refresh();
+    },
+    changed: () => autosave.later(),
+    delay: 400,
+    undoButton: $('undoButton'),
+    redoButton: $('redoButton'),
+  });
+  const commit = () => timeline.commit();
 
   // Dragging a slider or typing makes one step, not hundreds.
   function changed() {
-    clearTimeout(pending);
-    pending = setTimeout(commit, 400);
+    timeline.note();
+    autosave.later();
     refresh();
-    historyButtons();
-  }
-
-  function travel(from, to) {
-    commit();
-    if (!from.length) return;
-    to.push(present);
-    present = from.pop();
-    floor = JSON.parse(present);
-    if (!current()) selected = null;
-    picker.close();
-    refresh();
-    historyButtons();
-  }
-
-  const undo = () => travel(past, future);
-  const redo = () => travel(future, past);
-
-  function historyButtons() {
-    $('undoButton').disabled = !past.length && !pending;
-    $('redoButton').disabled = !future.length;
   }
 
   /* ---------- Drawing the floor ---------- */
@@ -242,7 +228,7 @@
 
   function draw() {
     if (!hasFloor()) {
-      $('board').innerHTML = '<p class="size-needed">Enter the floor size to begin.</p>';
+      $('board').innerHTML = '<div class="empty-state"><strong>No floor yet</strong><p>Enter the floor width and height to begin.</p></div>';
       $('zoomValue').textContent = '–';
       return;
     }
@@ -274,7 +260,9 @@
       + `<clipPath id="floorClip"><rect width="${floor.w}" height="${floor.h}"/></clipPath>`
       + `<rect width="${floor.w}" height="${floor.h}" fill="${floor.color}"/>`
       + `<g clip-path="url(#floorClip)">${parts.join('')}</g>`
-      + `<rect class="floor-edge" width="${floor.w}" height="${floor.h}"/>${over}</svg>`;
+      + `<rect class="floor-edge" width="${floor.w}" height="${floor.h}"/>`
+      // The edge is the trim; keep lettering 3 in inside it.
+      + `<g class="guides"><rect class="trim" width="${floor.w}" height="${floor.h}"/><rect class="safe" x="3" y="3" width="${floor.w - 6}" height="${floor.h - 6}"/></g>${over}</svg>`;
     $('zoom').value = Math.round((Math.log(zoom / 0.5) / Math.log(32)) * 1000);
     $('zoomValue').textContent = `${Math.round(zoom * 100)}%`;
   }
@@ -442,7 +430,7 @@
   function addShape(type) {
     const side = half(Math.min(floor.w, floor.h) / 4);
     const count = floor.layers.filter((l) => l.type === type).length + 1;
-    addLayer({ ...BASE, type, name: `${type === 'box' ? 'Box' : 'Circle'} ${count}`, ...centred(side, side), stroke: true, lock: type === 'circle' });
+    addLayer({ ...BASE, type, name: `${type === 'box' ? 'Box' : 'Circle'} ${count}`, ...centred(side, side), color: '#e7dcc6', lock: type === 'circle' });
   }
 
   async function addLogo(file) {
@@ -461,8 +449,8 @@
   function addStarter() {
     const across = half(Math.min(floor.w, floor.h) / 2);
     floor.layers.push(
-      { ...BASE, id: floor.next++, type: 'box', name: 'Checkerboard', x: 0, y: 0, w: floor.w, h: floor.h, pattern: 'checker', cell: 24, stroke: true, strokeWidth: 3 },
-      { ...BASE, id: floor.next++, type: 'circle', name: 'Center circle', ...centred(across, across), lock: true, stroke: true, strokeWidth: 3, strokeAt: 'middle' },
+      { ...BASE, id: floor.next++, type: 'box', name: 'Checkerboard', x: 0, y: 0, w: floor.w, h: floor.h, pattern: 'checker', cell: 24, strokeWidth: 3 },
+      { ...BASE, id: floor.next++, type: 'circle', name: 'Center circle', ...centred(across, across), lock: true, strokeWidth: 3, strokeAt: 'middle' },
     );
     selected = null;
     refresh();
@@ -844,8 +832,6 @@
       commit();
     });
 
-    $('undoButton').addEventListener('click', undo);
-    $('redoButton').addEventListener('click', redo);
     $('savePdf').addEventListener('click', savePdf);
   }
 
@@ -884,7 +870,7 @@
     $('savePdf').disabled = true;
     $('saveStatus').textContent = 'Making your PDF…';
     try {
-      const blob = await floorPdf.build(JSON.parse(present), assets);
+      const blob = await floorPdf.build(JSON.parse(timeline.present), assets);
       const name = `Dance floor - ${floorText()}.pdf`;
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -895,6 +881,7 @@
     } catch (error) {
       console.error(error);
       $('saveStatus').textContent = `The PDF couldn’t be made. ${error.message}`;
+      toast(`The PDF couldn’t be made. ${error.message}`);
     }
     $('savePdf').disabled = false;
     saving = false;
@@ -912,8 +899,6 @@
       else if (key === '-') action = () => zoomTo(zoom / 1.25);
       else if (key === '0') action = () => zoomTo(1);
       else if (typing) return;
-      else if (key === 'z') action = event.shiftKey ? redo : undo;
-      else if (key === 'y') action = redo;
       else if (key === 'd') action = duplicate;
       if (!action) return;
       event.preventDefault();
@@ -944,16 +929,19 @@
   setupZoom();
   document.addEventListener('keydown', shortcut);
   refresh();
-  historyButtons();
-  // Nothing is kept after closing, so ask before throwing away a design.
-  let clearing = false;
-  window.addEventListener('beforeunload', (event) => {
-    if (!clearing && (past.length || pending)) event.preventDefault();
+  // Saved pictures arrive a moment after the first drawing.
+  store.files.all('dance').then(async (saved) => {
+    const used = new Set(floor.layers.map((l) => l.asset));
+    for (const picture of saved) {
+      if (used.has(picture.id)) await remember(picture.id, picture.name, picture.blob).catch(() => toast(`Couldn’t reopen ${picture.name}.`));
+    }
+    if (used.size) refresh();
   });
-  // Loading the tab again is the surest way to a clean slate.
-  $('resetAll').addEventListener('click', () => {
-    if ((past.length || pending) && !window.confirm('Clear the whole dance floor? This can’t be undone.')) return;
-    clearing = true;
+  $('resetAll').addEventListener('click', async () => {
+    if ((floor.w || floor.h || floor.layers.length) && !window.confirm('Clear the whole dance floor? This can’t be undone.')) return;
+    autosave.stop();
+    store.clear('dance-floor');
+    await store.files.clear('dance');
     window.location.reload();
   });
 })();

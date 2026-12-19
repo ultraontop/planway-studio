@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seating Chart · Planway Studio</title>
+  <meta name="description" content="Make printable wedding seating chart signs from a guest list, saved as a PDF at the exact sign size.">
+  <!-- Shown inside the top page, which is the one search engines should list. -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16161a">
+  <meta property="og:title" content="Seating Chart · Planway Studio">
+  <meta property="og:description" content="Make printable wedding seating chart signs from a guest list, saved as a PDF at the exact sign size.">
+  <meta property="og:image" content="../../assets/og-image.png">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../shared/styles.css">
   <link rel="stylesheet" href="./board.css">
@@ -211,13 +218,13 @@
       <p class="hint" id="saveStatus" role="status">Downloads a PDF at your exact sign size.</p>
       <ul id="notices" class="notices" aria-live="polite"></ul>
     </div>
-    <div id="stage"></div>
+    <div id="stage"><div class="board-skeleton" aria-label="Loading"><i></i><i></i></div></div>
     <div class="zoombar" role="group" aria-label="Zoom the preview">
       <button type="button" id="zoomOut" class="step" aria-label="Zoom out" title="Zoom out">−</button>
       <input autocomplete="off" id="zoom" type="range" min="0" max="1000" step="1" aria-label="Zoom">
       <button type="button" id="zoomIn" class="step" aria-label="Zoom in" title="Zoom in">+</button>
       <output id="zoomValue" for="zoom">–</output>
-      <button type="button" id="zoomFit">Fit</button>
+      <button type="button" id="zoomFit">Zoom to fit</button>
       <button type="button" id="zoomActual">Actual size</button>
     </div>
   </main>
@@ -248,6 +255,9 @@
         <div><dt>Deselect</dt><dd>Esc</dd></div>
         <div><dt>Zoom, fit</dt><dd>Ctrl + −, Ctrl 0</dd></div>
         <div><dt>Save as PDF</dt><dd>Ctrl S</dd></div>
+        <div><dt>Pan</dt><dd>Space drag</dd></div>
+        <div><dt>Zoom to fit</dt><dd>Shift 1</dd></div>
+        <div><dt>Switch tool</dt><dd>Alt 1 2 3</dd></div>
       </dl>
     </div>
     <div id="textControls" hidden>
@@ -293,7 +303,10 @@
   </aside>
 
   <script src="../../shared/dpi.js"></script>
-  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/store.js"></script>
+  <script src="../../shared/toast.js"></script>
+  <script src="../../shared/frame.js"></script>
+  <script src="../../shared/undo.js"></script>
   <script src="../../shared/picker.js"></script>
   <script src="../../shared/font-list.js"></script>
   <script src="../../shared/fonts.js"></script>
@@ -305,10 +318,11 @@
   <script src="./js/notices.js"></script>
   <script src="./js/export.js"></script>
   <script src="./js/textstyle.js"></script>
-  <script src="./js/undo.js"></script>
+  <script src="./js/shortcuts.js"></script>
   <script src="./js/textures.js"></script>
   <script src="./js/controls.js"></script>
   <script src="../../shared/pdf-read.js"></script>
   <script src="./js/import.js"></script>
+  <script src="../../shared/canvas.js"></script>
 </body>
 </html>

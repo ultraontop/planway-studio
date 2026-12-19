@@ -2,8 +2,12 @@
 
 /* ---------- Controls ---------- */
 let timer;
+let timeline = null; // Undo and Redo, made in setup()
+const autosave = store.autosave('seating-chart', () => state);
+
 function update(delay = 0) {
-  undo.note();
+  timeline?.note();
+  autosave.later();
   clearTimeout(timer);
   timer = setTimeout(render, delay);
 }
@@ -196,7 +200,12 @@ function setup() {
   $('importCsv').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     if (!file) return;
-    state.guests = (await file.text()).replace(/^﻿/, '');
+    try {
+      state.guests = (await file.text()).replace(/^\uFEFF/, '');
+    } catch {
+      toast(`Couldn’t read ${file.name}.`);
+      return;
+    }
     $('guests').value = state.guests;
     event.target.value = '';
     update();
@@ -221,7 +230,7 @@ function setup() {
     const { added, failed } = await fontLibrary.upload([...event.target.files]);
     event.target.value = '';
     let message = added.length ? `Added ${added.length === 1 ? '1 font' : `${added.length} fonts`} under “Your fonts”.` : '';
-    if (failed.length) message += ` Couldn’t read ${failed.join(', ')} as a font.`;
+    if (failed.length) toast(`Couldn’t read ${failed.join(', ')} as a font.`);
     $('fontStatus').textContent = message.trim();
     update();
   });
@@ -236,7 +245,22 @@ function setup() {
     const open = $('inspector').classList.toggle('open');
     $('formatToggle').setAttribute('aria-expanded', String(open));
   });
-  undo.setup();
+  timeline = createHistory({
+    read: () => JSON.stringify(state),
+    // Leaving a field first lets a half-finished edit count as its own step.
+    before: () => { if (document.activeElement?.matches('input, textarea')) document.activeElement.blur(); },
+    write: (snapshot) => {
+      picker.close();
+      Object.assign(state, JSON.parse(snapshot));
+      syncControls();
+      $('theme').value = '';
+      render();
+    },
+    changed: () => autosave.later(),
+    undoButton: $('undoButton'),
+    redoButton: $('redoButton'),
+  });
+  setupShortcuts();
   new ResizeObserver(scaleSheets).observe($('stage'));
   // Fit the names again when another face, or more of its letters, has arrived.
   let fontTimer = 0;
@@ -245,16 +269,13 @@ function setup() {
     fontTimer = setTimeout(() => { if (!document.querySelector('.font-modal[open]')) render(); }, 200);
   });
   render();
-  // Nothing is kept after closing, so ask before throwing away typed work.
-  const untouched = JSON.stringify(state);
-  let clearing = false;
-  window.addEventListener('beforeunload', (event) => {
-    if (!clearing && JSON.stringify(state) !== untouched) event.preventDefault();
-  });
-  // Loading the tab again is the surest way to a clean slate.
-  $('resetAll').addEventListener('click', () => {
-    if (JSON.stringify(state) !== untouched && !window.confirm('Clear the guest list, sizes and styles? This can’t be undone.')) return;
-    clearing = true;
+  // Saved textures arrive a moment after the first drawing of the boards.
+  textures.restore().then((found) => { if (found) render(); });
+  $('resetAll').addEventListener('click', async () => {
+    if (JSON.stringify(state) !== JSON.stringify(DEFAULTS) && !window.confirm('Clear the guest list, sizes and styles? This can’t be undone.')) return;
+    autosave.stop();
+    store.clear('seating-chart');
+    await store.files.clear('texture');
     window.location.reload();
   });
 }

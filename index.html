@@ -3,32 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Planway Studio</title>
+  <title>Planway Studio · Wedding floor plans, seating charts and dance floors</title>
+  <meta name="description" content="Plan a wedding in your browser: table layouts, printable seating chart signs and dance floor designs, exported as PDF.">
+  <meta name="theme-color" content="#16161a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Planway Studio">
+  <meta property="og:title" content="Planway Studio">
+  <meta property="og:description" content="Wedding floor plans, seating chart signs and dance floor designs, exported as PDF.">
+  <!-- Link previews need a full address: once the site has a domain, put it in front of this. -->
+  <meta property="og:image" content="./assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./shared/styles.css">
 </head>
 <body class="shell">
   <header>
     <h1 class="brand">
-      <img src="./assets/planway-mark.svg" alt="" width="30" height="30">
-      <img src="./assets/planway-wordmark.svg" alt="Planway Studio" width="154" height="20">
+      <img src="./assets/planway-mark.svg" alt="" width="42" height="42">
+      <img src="./assets/planway-wordmark.svg" alt="Planway Studio" width="230" height="30">
     </h1>
     <!-- One link for each tool. To add a tool, give it a folder in tabs/ and a link here. -->
     <nav aria-label="Tools">
-      <a href="#floor-plan" data-src="./tabs/floor-plan/index.html">Floor Plan</a>
-      <a href="#seating-chart" data-src="./tabs/seating-chart/index.html">Seating Chart</a>
-      <a href="#dance-floor" data-src="./tabs/dance-floor/index.html">Dance Floor</a>
+      <a href="#floor-plan" data-src="./tabs/floor-plan/index.html" title="Alt+1">Floor Plan</a>
+      <a href="#seating-chart" data-src="./tabs/seating-chart/index.html" title="Alt+2">Seating Chart</a>
+      <a href="#dance-floor" data-src="./tabs/dance-floor/index.html" title="Alt+3">Dance Floor</a>
     </nav>
-    <div class="themes" role="group" aria-label="Theme">
-      <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
-      <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+    <div class="bar-tools">
+      <button type="button" class="toggle" data-pref="dots" aria-pressed="false" title="A dot grid behind the preview">Dots</button>
+      <button type="button" class="toggle" data-pref="guides" aria-pressed="false" title="Trim and safe-area lines on the preview. Never saved in the PDF.">Print guides</button>
+      <div class="themes" role="group" aria-label="Theme">
+        <button type="button" data-theme-pick="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-pick="dark" aria-pressed="true">Dark</button>
+      </div>
+      <button type="button" class="toggle" id="resetWorkspace" title="Delete everything saved in this browser">Reset workspace</button>
     </div>
   </header>
 
-  <main id="tools"></main>
+  <main id="tools">
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+  </main>
 
   <footer>© 2026 Mentract Labs. All rights reserved.</footer>
 
+  <script src="./shared/store.js"></script>
   <script src="./shared/shell.js"></script>
 </body>
 </html>

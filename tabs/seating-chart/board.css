@@ -1,24 +1,35 @@
+.board-skeleton { display: flex; gap: 1.5rem; margin: auto; }
+.board-skeleton i { width: 13rem; height: 20rem; border-radius: var(--radius-s); background: linear-gradient(100deg, var(--fill) 40%, var(--raised) 50%, var(--fill) 60%) 0 0 / 250% 100%; animation: shimmer 1.3s linear infinite; }
+
 /* The printed signs: their typefaces and layout. The app around them is styled by ../../shared/styles.css. */
-@font-face { font-family: "Chart SF"; src: local("SF Pro Display"), local("SFProDisplay-Regular"), local("Helvetica Neue"), local("Segoe UI"), local("Arial"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 100; src: url("../../shared/fonts/Montserrat-Thin.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 200; src: url("../../shared/fonts/Montserrat-ExtraLight.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 300; src: url("../../shared/fonts/Montserrat-Light.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 400; src: url("../../shared/fonts/Montserrat-Regular.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 500; src: url("../../shared/fonts/Montserrat-Medium.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 600; src: url("../../shared/fonts/Montserrat-SemiBold.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 700; src: url("../../shared/fonts/Montserrat-Bold.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 800; src: url("../../shared/fonts/Montserrat-ExtraBold.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 900; src: url("../../shared/fonts/Montserrat-Black.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 100; font-style: italic; src: url("../../shared/fonts/Montserrat-ThinItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 200; font-style: italic; src: url("../../shared/fonts/Montserrat-ExtraLightItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 300; font-style: italic; src: url("../../shared/fonts/Montserrat-LightItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 400; font-style: italic; src: url("../../shared/fonts/Montserrat-Italic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 500; font-style: italic; src: url("../../shared/fonts/Montserrat-MediumItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 600; font-style: italic; src: url("../../shared/fonts/Montserrat-SemiBoldItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 700; font-style: italic; src: url("../../shared/fonts/Montserrat-BoldItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 800; font-style: italic; src: url("../../shared/fonts/Montserrat-ExtraBoldItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Elegant"; font-weight: 900; font-style: italic; src: url("../../shared/fonts/Montserrat-BlackItalic.ttf") format("truetype"); }
-@font-face { font-family: "Chart Wasted"; font-weight: 400; src: url("../../shared/fonts/Wasted-Vindey.ttf") format("truetype"); }
+@font-face { font-family: "Chart SF"; font-weight: 100; src: url("../../shared/fonts/SFUIDisplay-Ultralight.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 200; src: url("../../shared/fonts/SFUIDisplay-Thin.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 300; src: url("../../shared/fonts/SFUIDisplay-Light.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 400; src: url("../../shared/fonts/SFUIDisplay-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 500; src: url("../../shared/fonts/SFUIDisplay-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 600; src: url("../../shared/fonts/SFUIDisplay-Semibold.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 700; src: url("../../shared/fonts/SFUIDisplay-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 800; src: url("../../shared/fonts/SFUIDisplay-Heavy.woff2") format("woff2"); }
+@font-face { font-family: "Chart SF"; font-weight: 900; src: url("../../shared/fonts/SFUIDisplay-Black.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 100; src: url("../../shared/fonts/Montserrat-Thin.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 200; src: url("../../shared/fonts/Montserrat-ExtraLight.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 300; src: url("../../shared/fonts/Montserrat-Light.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 400; src: url("../../shared/fonts/Montserrat-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 500; src: url("../../shared/fonts/Montserrat-Medium.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 600; src: url("../../shared/fonts/Montserrat-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 700; src: url("../../shared/fonts/Montserrat-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 800; src: url("../../shared/fonts/Montserrat-ExtraBold.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 900; src: url("../../shared/fonts/Montserrat-Black.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 100; font-style: italic; src: url("../../shared/fonts/Montserrat-ThinItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 200; font-style: italic; src: url("../../shared/fonts/Montserrat-ExtraLightItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 300; font-style: italic; src: url("../../shared/fonts/Montserrat-LightItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 400; font-style: italic; src: url("../../shared/fonts/Montserrat-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 500; font-style: italic; src: url("../../shared/fonts/Montserrat-MediumItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 600; font-style: italic; src: url("../../shared/fonts/Montserrat-SemiBoldItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 700; font-style: italic; src: url("../../shared/fonts/Montserrat-BoldItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 800; font-style: italic; src: url("../../shared/fonts/Montserrat-ExtraBoldItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Elegant"; font-weight: 900; font-style: italic; src: url("../../shared/fonts/Montserrat-BlackItalic.woff2") format("woff2"); }
+@font-face { font-family: "Chart Wasted"; font-weight: 400; src: url("../../shared/fonts/Wasted-Vindey.woff2") format("woff2"); }
 @font-face { font-family: "Chart Roman"; src: local("Cinzel Regular"), local("Cinzel-Regular"), local("Cormorant Garamond"), local("Garamond"), local("Palatino Linotype"), local("Palatino"); }
 @font-face { font-family: "Chart Roman"; font-weight: 500; src: local("Cinzel Medium"), local("Cinzel-Medium"); }
 @font-face { font-family: "Chart Roman"; font-weight: 600; src: local("Cinzel SemiBold"), local("Cinzel-SemiBold"); }
@@ -158,8 +169,6 @@
   text-transform: uppercase;
 }
 .elegant .group li { letter-spacing: .02em; break-inside: avoid; }
-
-.size-needed { align-self: center; margin: auto; color: var(--secondary); }
 
 /* ---------- Print ---------- */
 @media print {

@@ -1,9 +1,9 @@
 'use strict';
 
 /* The floor plan tab: the settings, the layers and moving things on the sheet.
-   Nothing is stored, so every visit starts empty. All sizes are in feet.
-   Uses planLayout (layout.js), planScene (scene.js), planPdf (pdf.js), picker and
-   fontLibrary. */
+   The plan is saved in this browser until Reset. All sizes are in feet.
+   Uses planLayout (layout.js), planScene (scene.js), planPdf (pdf.js), picker,
+   fontLibrary, store, createHistory (undo.js) and toast. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const limit = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -21,28 +21,50 @@
     custom: { name: 'Block', label: 'BLOCK', w: 5, h: 4, shape: 'rect', wish: (W, H, w, h) => ({ x: w / 2 + 1, y: H - h / 2 - 1 }) },
   };
 
+  // The page's own parts, listed from the front of the sheet to the back.
+  const PARTS = { couple: 'Couple name', heading: 'Heading', venue: 'Venue', date: 'Date', note: 'Note', ground: 'Ground plan' };
+
   const blank = () => ({
     couple: '', heading: '', venue: '', date: '', note: '',
     groundW: '', groundH: '', count: '', shape: 'round', size: '', depth: '',
     ground: null,   // the ground the items are laid out on, once both sides are known
     orientation: 'auto',
     grid: true,
+    gridSize: '5',
+    gridStrength: 12,
+    gridWidth: '0.2',
+    // Moves and sizes of the page's own parts, from their usual places.
+    parts: Object.fromEntries(Object.keys(PARTS).map((key) => [key, { dx: 0, dy: 0, scale: 1, hidden: false, locked: false }])),
     headFont: '',
     labelFont: '',
-    colors: { page: '#ffffff', ground: '#ffffff', table: '#ffffff', line: '#1d1d1f', ink: '#1d1d1f', title: '#4a321f' },
+    colors: { page: '#ffffff', grid: '#000000', ground: '#ffffff', table: '#ffffff', line: '#1d1d1f', ink: '#1d1d1f', title: '#4a321f' },
     items: [],      // back to front
     next: 1,
     moved: false,   // tables placed by hand are not rearranged when an item is added
     short: 0,       // tables that did not fit
   });
 
-  let state = blank();
+  // The saved plan, with anything damaged or unknown left at its default.
+  function restore() {
+    const saved = store.load('floor-plan');
+    if (!saved) return blank();
+    const next = store.merge(blank(), saved);
+    const sound = (item) => item && ['id', 'x', 'y', 'w', 'h'].every((key) => Number.isFinite(item[key]));
+    next.items = next.items.filter((item) => sound(item) && (item.kind === 'table' || ELEMENTS[item.kind]));
+    if (next.ground && !(next.ground.w > 0 && next.ground.h > 0)) next.ground = null;
+    return next;
+  }
+
+  let state = restore();
   let selected = null;
   let zoom = 1;
   let sheet = null; // what was last drawn
 
   const find = (id) => state.items.find((item) => item.id === id);
   const current = () => find(selected);
+  // A page part is selected by its name, an item by its number.
+  const currentPart = () => (typeof selected === 'string' ? state.parts[selected] : null);
+  const hasPart = (key) => Boolean(key === 'ground' ? state.ground : state[key]);
   const tables = () => state.items.filter((item) => item.kind === 'table');
   function nameOf(item) {
     if (item.kind === 'table') return `Table ${item.label}`;
@@ -55,53 +77,29 @@
   const BEGIN = 'Enter the ground size to begin.';
   const READY = 'Drag to adjust, then save as an A4 or A3 PDF.';
 
-  /* ---------- History ---------- */
-  const past = [];
-  const future = [];
-  let present = JSON.stringify(state);
-  let pending = 0;
-
-  function commit() {
-    clearTimeout(pending);
-    pending = 0;
-    const now = JSON.stringify(state);
-    if (now !== present) {
-      past.push(present);
-      if (past.length > 100) past.shift();
-      future.length = 0;
-      present = now;
-    }
-    historyButtons();
-  }
+  /* ---------- History and saving ---------- */
+  const autosave = store.autosave('floor-plan', () => state);
+  const timeline = createHistory({
+    read: () => JSON.stringify(state),
+    write: (snapshot) => {
+      state = JSON.parse(snapshot);
+      if (!current() && !currentPart()) selected = null;
+      picker.close();
+      fillForm();
+      refresh();
+    },
+    before: () => settle(),
+    changed: () => autosave.later(),
+    undoButton: $('undoButton'),
+    redoButton: $('redoButton'),
+  });
+  const commit = () => timeline.commit();
 
   // Typing makes one undo step, not one for each letter.
   function changed() {
-    clearTimeout(pending);
-    pending = setTimeout(commit, 500);
+    timeline.note();
+    autosave.later();
     refresh();
-    historyButtons();
-  }
-
-  function travel(from, to) {
-    settle();
-    commit();
-    if (!from.length) return;
-    to.push(present);
-    present = from.pop();
-    state = JSON.parse(present);
-    if (!current()) selected = null;
-    picker.close();
-    fillForm();
-    refresh();
-    historyButtons();
-  }
-
-  const undo = () => travel(past, future);
-  const redo = () => travel(future, past);
-
-  function historyButtons() {
-    $('undoButton').disabled = !past.length && !pending;
-    $('redoButton').disabled = !future.length;
   }
 
   /* ---------- Placing tables ---------- */
@@ -161,7 +159,7 @@
     state.short = homeless.length;
     state.moved = false;
     renumber();
-    if (selected && !current()) selected = null;
+    if (typeof selected === 'number' && !current()) selected = null;
   }
 
   // A new ground size keeps each item in the same part of the floor.
@@ -271,19 +269,19 @@
   }
 
   function reset() {
-    if ((past.length || pending || waiting) && !window.confirm('Clear the whole floor plan? This can’t be undone.')) return;
+    const used = waiting || JSON.stringify(state) !== JSON.stringify(blank());
+    if (used && !window.confirm('Clear the whole floor plan? This can’t be undone.')) return;
     clearTimeout(waiting);
-    clearTimeout(pending);
-    waiting = pending = 0;
+    waiting = 0;
+    autosave.cancel();
+    store.clear('floor-plan');
     state = blank();
     selected = null;
     zoom = 1;
-    past.length = future.length = 0;
-    present = JSON.stringify(state);
+    timeline.reset();
     picker.close();
     fillForm();
     refresh();
-    historyButtons();
     $('status').textContent = BEGIN;
   }
 
@@ -307,7 +305,7 @@
     const scale = fit * zoom; // screen pixels per millimetre of A4
     let over = '';
 
-    if (ground) {
+    if (ground && !state.parts.ground.hidden) {
       const box = (item, className) => {
         const [w, h] = [item.w * ground.scale, item.h * ground.scale];
         const [cx, cy] = [ground.x + item.x * ground.scale, ground.y + item.y * ground.scale];
@@ -334,14 +332,27 @@
             + `<circle class="handle turn" data-handle="turn" cx="${to[0]}" cy="${to[1]}" r="${side * 0.65}"><title>Drag to rotate</title></circle>`;
         }
       }
-    } else {
-      over = `<text x="${page.w / 2}" y="${page.h / 2}" text-anchor="middle" font-size="5" fill="#8e8e93">Enter the ground size to begin</text>`;
     }
+    // The selected page part, with a corner to size it by.
+    const part = currentPart();
+    const outline = part && sheet.boxes[selected];
+    if (outline) {
+      const side = 9 / scale;
+      over += `<rect class="selection" x="${outline.x}" y="${outline.y}" width="${outline.w}" height="${outline.h}"/>`;
+      if (!part.locked) over += `<rect class="handle" data-handle="size" x="${outline.x + outline.w - side / 2}" y="${outline.y + outline.h - side / 2}" width="${side}" height="${side}"/>`;
+    }
+    if (!ground) over += `<text x="${page.w / 2}" y="${page.h / 2}" text-anchor="middle" font-size="5" fill="#8e8e93">Enter the ground size to begin</text>`;
+
+    // Desktop printers can't reach the very edge: keep 5 mm clear.
+    over += `<g class="guides"><rect class="safe" x="5" y="5" width="${page.w - 10}" height="${page.h - 10}"/></g>`;
 
     const shapes = sheet.shapes.map(planScene.element).join('');
     $('sheet').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${page.w * scale}" height="${page.h * scale}" viewBox="0 0 ${page.w} ${page.h}">${shapes}${over}</svg>`;
     for (const node of $('sheet').querySelectorAll('[data-id]')) {
       if (find(Number(node.dataset.id))?.locked) node.dataset.locked = '';
+    }
+    for (const node of $('sheet').querySelectorAll('[data-part]')) {
+      if (state.parts[node.dataset.part].locked) node.dataset.locked = '';
     }
     $('zoomValue').textContent = `${Math.round(zoom * 100)}%`;
   }
@@ -352,6 +363,9 @@
   function fillForm() {
     for (const id of ['couple', 'heading', 'venue', 'date', 'note', 'groundW', 'groundH', 'count', 'shape', 'size', 'depth', 'orientation']) fill($(id), state[id]);
     $('grid').checked = state.grid;
+    for (const id of ['gridSize', 'gridStrength', 'gridWidth']) fill($(id), state[id]);
+    $('gridStrengthValue').textContent = `${state.gridStrength}%`;
+    $('gridOptions').hidden = !state.grid;
     shapeFields();
     showFonts();
   }
@@ -391,27 +405,35 @@
     commit();
   }
 
-  // The top of the list is the front of the floor.
+  function layerRow(id, label, entry, remover) {
+    const row = document.createElement('li');
+    row.setAttribute('aria-selected', String(id === selected));
+    row.tabIndex = 0;
+    row.classList.toggle('off', entry.hidden);
+    const name = document.createElement('span');
+    name.className = 'layer-name';
+    name.textContent = label;
+    row.append(
+      iconButton(EYE, `${entry.hidden ? 'Show' : 'Hide'} ${label}`, !entry.hidden, () => toggle(entry, 'hidden')),
+      name,
+      iconButton(LOCK, `${entry.locked ? 'Unlock' : 'Lock'} ${label}`, entry.locked, () => toggle(entry, 'locked')),
+    );
+    if (remover) row.append(iconButton('✕', `Delete ${label}`, null, remover));
+    row.addEventListener('click', () => select(id));
+    row.addEventListener('keydown', (event) => { if (event.target === row && event.key === 'Enter') select(id); });
+    return row;
+  }
+
+  // The top of the list is the front of the sheet: the words, then the items
+  // on the floor, then the ground plan under them.
   function listLayers() {
     const scroll = $('layers').scrollTop;
-    $('layers').replaceChildren(...[...state.items].reverse().map((item) => {
-      const row = document.createElement('li');
-      row.setAttribute('aria-selected', String(item.id === selected));
-      row.tabIndex = 0;
-      row.classList.toggle('off', item.hidden);
-      const name = document.createElement('span');
-      name.className = 'layer-name';
-      name.textContent = nameOf(item);
-      row.append(
-        iconButton(EYE, `${item.hidden ? 'Show' : 'Hide'} ${nameOf(item)}`, !item.hidden, () => toggle(item, 'hidden')),
-        name,
-        iconButton(LOCK, `${item.locked ? 'Unlock' : 'Lock'} ${nameOf(item)}`, item.locked, () => toggle(item, 'locked')),
-        iconButton('✕', `Delete ${nameOf(item)}`, null, () => remove(item.id)),
-      );
-      row.addEventListener('click', () => select(item.id));
-      row.addEventListener('keydown', (event) => { if (event.target === row && event.key === 'Enter') select(item.id); });
-      return row;
-    }));
+    const partRow = (key) => layerRow(key, PARTS[key], state.parts[key]);
+    $('layers').replaceChildren(
+      ...Object.keys(PARTS).filter((key) => key !== 'ground' && hasPart(key)).map(partRow),
+      ...[...state.items].reverse().map((item) => layerRow(item.id, nameOf(item), item, () => remove(item.id))),
+      ...(state.ground ? [partRow('ground')] : []),
+    );
     $('layers').scrollTop = scroll;
   }
 
@@ -443,7 +465,16 @@
     const hint = $('status').textContent;
     if (hint === BEGIN || hint === READY) $('status').textContent = state.ground ? READY : BEGIN;
     $('props').hidden = !item;
-    $('nothing').hidden = Boolean(item);
+    const part = currentPart();
+    $('nothing').hidden = Boolean(item || part);
+    $('partProps').hidden = !part;
+    if (part) {
+      $('partName').textContent = PARTS[selected];
+      fill($('partScale'), Math.round(part.scale * 100));
+      fill($('partX'), +part.dx.toFixed(1));
+      fill($('partY'), +part.dy.toFixed(1));
+      $('partLock').checked = part.locked;
+    }
     $('layerUp').disabled = !item || index === state.items.length - 1;
     $('layerDown').disabled = !item || index === 0;
     $('layerCopy').disabled = !item;
@@ -495,25 +526,64 @@
       return { x: (point.x - ground.x) / ground.scale, y: (point.y - ground.y) / ground.scale };
     }
 
+    // The pointer, in millimetres on the sheet.
+    function onPage(event) {
+      return new DOMPoint(event.clientX, event.clientY).matrixTransform(holder.querySelector('svg').getScreenCTM().inverse());
+    }
+
     holder.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       settle();
       const handle = event.target.closest('[data-handle]');
       const shape = event.target.closest('[data-id]');
-      if (!handle && !shape) {
+      const piece = event.target.closest('[data-part]');
+      if (!handle && !shape && !piece) {
         select(null);
         return;
       }
       event.preventDefault();
-      if (!handle) select(Number(shape.dataset.id));
-      const item = current();
-      if (!item || item.locked) return;
-      drag = { from: at(event), start: { ...item }, resize: handle?.dataset.handle === 'size', turn: handle?.dataset.handle === 'turn', moved: false };
+      if (!handle) select(shape ? Number(shape.dataset.id) : piece.dataset.part);
+
+      const part = currentPart();
+      if (part) {
+        const box = sheet.boxes[selected];
+        if (part.locked || !box) return;
+        drag = { part: true, from: onPage(event), start: { ...part }, resize: Boolean(handle), centre: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, moved: false };
+      } else {
+        const item = current();
+        if (!item || item.locked) return;
+        drag = { from: at(event), start: { ...item }, resize: handle?.dataset.handle === 'size', turn: handle?.dataset.handle === 'turn', moved: false };
+      }
       holder.setPointerCapture(event.pointerId);
     });
 
+    function movePart(event) {
+      const part = currentPart();
+      const now = onPage(event);
+      const dx = now.x - drag.from.x;
+      const dy = now.y - drag.from.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 0.6) return;
+      drag.moved = true;
+      const { start, centre } = drag;
+      if (drag.resize) {
+        const away = (point) => Math.max(1, Math.hypot(point.x - centre.x, point.y - centre.y));
+        part.scale = limit((start.scale * away(now)) / away(drag.from), 0.25, 4);
+      } else {
+        // It catches on its usual place; Shift moves freely.
+        const settleAt = (value) => (!event.shiftKey && Math.abs(value) < 2 ? 0 : Math.round(value * 2) / 2);
+        part.dx = settleAt(start.dx + dx);
+        part.dy = settleAt(start.dy + dy);
+      }
+      sync();
+      draw();
+    }
+
     holder.addEventListener('pointermove', (event) => {
       if (!drag) return;
+      if (drag.part) {
+        movePart(event);
+        return;
+      }
       const item = current();
       const now = at(event);
       const dx = now.x - drag.from.x;
@@ -570,7 +640,7 @@
     sync();
     $('status').textContent = `Making your ${paper.toUpperCase()} PDF…`;
     try {
-      const blob = await planPdf.build(JSON.parse(present), paper);
+      const blob = await planPdf.build(JSON.parse(timeline.present), paper);
       const name = `Floor plan - ${state.couple || `${state.ground.w} x ${state.ground.h} ft`} - ${paper.toUpperCase()}.pdf`.replace(/[\\/:*?"<>|]+/g, '-');
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
@@ -583,6 +653,7 @@
     } catch (error) {
       console.error(error);
       $('status').textContent = `The PDF couldn’t be made. ${error.message}`;
+      toast(`The PDF couldn’t be made. ${error.message}`);
     }
     saving = false;
     sync();
@@ -607,7 +678,30 @@
       apply();
     });
     $('orientation').addEventListener('change', () => { state.orientation = $('orientation').value; refresh(); commit(); });
-    $('grid').addEventListener('change', () => { state.grid = $('grid').checked; refresh(); commit(); });
+    $('grid').addEventListener('change', () => { state.grid = $('grid').checked; fillForm(); refresh(); commit(); });
+    $('gridSize').addEventListener('input', () => { state.gridSize = $('gridSize').value; changed(); });
+    $('gridStrength').addEventListener('input', () => {
+      state.gridStrength = Number($('gridStrength').value);
+      $('gridStrengthValue').textContent = `${state.gridStrength}%`;
+      changed();
+    });
+    $('gridWidth').addEventListener('change', () => { state.gridWidth = $('gridWidth').value; changed(); });
+
+    const editPart = (id, event, change) => $(id).addEventListener(event, () => {
+      const part = currentPart();
+      if (!part) return;
+      change(part, $(id));
+      changed();
+    });
+    editPart('partScale', 'input', (part, field) => {
+      const value = Number(field.value);
+      if (value >= 25 && value <= 400) part.scale = value / 100;
+    });
+    editPart('partX', 'input', (part, field) => { part.dx = limit(Number(field.value) || 0, -300, 300); });
+    editPart('partY', 'input', (part, field) => { part.dy = limit(Number(field.value) || 0, -420, 420); });
+    editPart('partLock', 'change', (part, field) => { part.locked = field.checked; });
+    editPart('partCentre', 'click', (part) => { part.dx = 0; });
+    editPart('partReset', 'click', (part) => { Object.assign(part, { dx: 0, dy: 0, scale: 1 }); });
     for (const form of document.querySelectorAll('form')) {
       form.addEventListener('submit', (event) => event.preventDefault());
     }
@@ -632,7 +726,7 @@
           refresh();
           commit();
           const missing = await fontLibrary.ready([family], planScene.textOf(state));
-          if (missing.length) $('status').textContent = `Couldn’t load ${missing.join(', ')}. Check your internet connection.`;
+          if (missing.length) toast(`Couldn’t load ${missing.join(', ')}. Check your internet connection.`);
           draw();
         },
       }));
@@ -705,8 +799,6 @@
     $('layerDown').addEventListener('click', () => reorder(-1));
     $('layerCopy').addEventListener('click', duplicate);
     $('layerDelete').addEventListener('click', () => remove(selected));
-    $('undoButton').addEventListener('click', undo);
-    $('redoButton').addEventListener('click', redo);
     $('reset').addEventListener('click', reset);
     for (const button of document.querySelectorAll('[data-pdf]')) button.addEventListener('click', () => savePdf(button.dataset.pdf));
 
@@ -731,8 +823,6 @@
         else if (key === '-') action = () => zoomTo(zoom / 1.25);
         else if (key === '0') action = () => zoomTo(1);
         else if (typing) return;
-        else if (key === 'z') action = event.shiftKey ? redo : undo;
-        else if (key === 'y') action = redo;
         else if (key === 'd') action = duplicate;
         if (!action) return;
         event.preventDefault();
@@ -741,6 +831,16 @@
       }
       if (typing || event.altKey || document.querySelector('.picker:not([hidden])')) return;
       if (key === 'escape') select(null);
+      const move = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+      const part = currentPart();
+      if (part && move && !part.locked && !event.target.matches('input')) {
+        event.preventDefault();
+        const step = event.shiftKey ? 5 : 1; // millimetres
+        part.dx += move[0] * step;
+        part.dy += move[1] * step;
+        changed();
+        return;
+      }
       const item = current();
       if (!item || event.target.matches('input')) return;
       if (key === 'delete' || key === 'backspace') {
@@ -748,7 +848,6 @@
         remove(item.id);
         return;
       }
-      const move = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
       if (!move || item.locked) return;
       event.preventDefault();
       const step = event.shiftKey ? 2 : 0.5;
@@ -759,17 +858,12 @@
       changed();
     });
 
-    // Nothing is kept after closing, so ask before throwing away a plan.
-    window.addEventListener('beforeunload', (event) => {
-      if (past.length || pending || waiting) event.preventDefault();
-    });
   }
 
   setup();
   setupPointer();
   fillForm(); // also undoes any values the browser put back after a reload
   refresh();
-  historyButtons();
   // Text is measured again whenever a font, or more of its letters, arrives.
   let redraw = 0;
   document.fonts.addEventListener('loadingdone', () => {

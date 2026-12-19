@@ -3,7 +3,9 @@
 /* Fonts for everything that gets printed: a curated wedding library, any other
    Google Font by search, the tool's own built-in faces and uploaded files.
    Google Fonts need an internet connection; the rest work offline.
-   Uses GOOGLE_FONTS (font-list.js, optional: without it, type the exact name). */
+   Uploaded files are saved with the workspace.
+   Uses store (store.js) and GOOGLE_FONTS (font-list.js, optional: without it,
+   type the exact name). */
 const fontLibrary = (() => {
   const CURATED = [
     ['Luxury Serif', ['Cormorant Garamond', 'Cormorant', 'Cormorant SC', 'Playfair Display', 'Cinzel', 'Cinzel Decorative', 'Libre Baskerville', 'Libre Caslon Display', 'Bodoni Moda', 'EB Garamond', 'Marcellus', 'Prata', 'Italiana', 'DM Serif Display', 'Gilda Display', 'Forum']],
@@ -40,8 +42,10 @@ const fontLibrary = (() => {
     return `https://fonts.googleapis.com/css2?family=${name}${axes}&display=swap`;
   }
 
+  const load = (family) => restored.then(() => fetchFace(family));
+
   // Adds the Google Fonts stylesheet. Resolves to false when it can't be had.
-  function load(family) {
+  function fetchFace(family) {
     if (!family || isLocal(family)) return Promise.resolve(true);
     if (!loading.has(family)) {
       loading.set(family, new Promise((resolve) => {
@@ -114,6 +118,9 @@ const fontLibrary = (() => {
       try {
         await install(font);
         added.push(font.family);
+        store.files.put('font', font.family, label, new Blob([font.buffer])).catch(() => {
+          if (typeof toast === 'function') toast(`${label} works for now, but this browser can’t save it.`);
+        });
         // The frame around the tools hands it on to the other tabs.
         if (window.parent !== window) window.parent.postMessage({ type: 'planway:font', font }, '*');
       } catch {
@@ -122,6 +129,11 @@ const fontLibrary = (() => {
     }
     return { added, failed };
   }
+
+  // Fonts saved on an earlier visit come back before anything asks for them.
+  const restored = store.files.all('font').then((saved) => Promise.all(saved.map(async (font) => {
+    await install({ family: font.id, label: font.name, buffer: await font.blob.arrayBuffer() }).catch(() => {});
+  })));
 
   if (window.parent !== window) {
     window.addEventListener('message', (event) => {
@@ -287,12 +299,14 @@ const fontLibrary = (() => {
     }
     name.textContent = family ? labelOf(family) : defaultLabel;
     name.style.fontFamily = family ? stack(family) : '';
-    if (family) load(family);
+    button.dataset.family = family;
+    // A saved upload has its proper name only once it has come back.
+    if (family) load(family).then(() => { if (button.dataset.family === family) name.textContent = labelOf(family); });
   }
 
   const preload = () => Promise.all([...curated].map(load));
 
-  return { open, show, load, ready, weights, addBuiltIn, preload, onUpload: (listener) => listeners.push(listener) };
+  return { open, show, load, ready, upload, weights, addBuiltIn, preload, onUpload: (listener) => listeners.push(listener) };
 })();
 
 fontLibrary.preload();

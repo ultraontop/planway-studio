@@ -4,11 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dance Floor · Planway Studio</title>
+  <meta name="description" content="Design a wedding dance floor at its real size, with patterns and logos, and save it as a PDF.">
+  <!-- Shown inside the top page, which is the one search engines should list. -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16161a">
+  <meta property="og:title" content="Dance Floor · Planway Studio">
+  <meta property="og:description" content="Design a wedding dance floor at its real size, with patterns and logos, and save it as a PDF.">
+  <meta property="og:image" content="../../assets/og-image.png">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../shared/styles.css">
   <link rel="stylesheet" href="./floor.css">
 </head>
-<body class="floor">
+<body class="floor" data-canvas>
   <aside class="panel" aria-label="Floor settings">
     <h1>Dance floor</h1>
 
@@ -51,6 +58,9 @@
         <div><dt>Deselect</dt><dd>Esc</dd></div>
         <div><dt>Zoom, fit</dt><dd>Ctrl + −, Ctrl 0</dd></div>
         <div><dt>Save as PDF</dt><dd>Ctrl S</dd></div>
+        <div><dt>Pan</dt><dd>Space drag</dd></div>
+        <div><dt>Zoom to fit</dt><dd>Shift 1</dd></div>
+        <div><dt>Switch tool</dt><dd>Alt 1 2 3</dd></div>
       </dl>
     </section>
   </aside>
@@ -77,7 +87,7 @@
       <input autocomplete="off" id="zoom" type="range" min="0" max="1000" step="1" aria-label="Zoom">
       <button type="button" id="zoomIn" class="step" aria-label="Zoom in" title="Zoom in">+</button>
       <output id="zoomValue" for="zoom">–</output>
-      <button type="button" id="zoomFit">Fit</button>
+      <button type="button" id="zoomFit">Zoom to fit</button>
     </div>
   </main>
 
@@ -229,12 +239,16 @@
     </div>
   </aside>
 
-  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/store.js"></script>
+  <script src="../../shared/toast.js"></script>
+  <script src="../../shared/frame.js"></script>
+  <script src="../../shared/undo.js"></script>
   <script src="../../shared/picker.js"></script>
   <script src="../../shared/pdf-read.js"></script>
   <script src="./vector.js"></script>
   <script src="../../shared/dpi.js"></script>
   <script src="./floor-pdf.js"></script>
   <script src="./floor.js"></script>
+  <script src="../../shared/canvas.js"></script>
 </body>
 </html>

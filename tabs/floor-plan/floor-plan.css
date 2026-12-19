@@ -11,7 +11,7 @@ body.plan { grid-template-columns: 19rem minmax(0, 1fr) 17rem; }
 
 .plan .swatches { grid-template-columns: repeat(3, 1fr); }
 
-.layers { list-style: none; margin: 0; padding: 2px; max-height: 15rem; overflow-y: auto; background: var(--window); border-radius: 8px; }
+.layers { list-style: none; margin: 0; padding: 2px; max-height: 22rem; overflow-y: auto; background: var(--window); border-radius: 8px; }
 .layers li { display: flex; align-items: center; gap: .3rem; padding: .15rem .3rem; border-radius: 6px; cursor: pointer; }
 .layers li + li { margin-top: 2px; }
 .layers li[aria-selected="true"] { background: var(--blue); color: #fff; }
@@ -27,8 +27,8 @@ body.plan { grid-template-columns: 19rem minmax(0, 1fr) 17rem; }
 .plan #stage { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; padding: 1.25rem 1.5rem 4.5rem; }
 #sheet { flex: none; margin: auto; }
 #sheet svg { display: block; background: #fff; box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 10px 30px rgb(0 0 0 / .16); user-select: none; }
-#sheet [data-id] { cursor: move; touch-action: none; }
-#sheet [data-locked] { cursor: pointer; }
+#sheet [data-id], #sheet [data-part] { cursor: move; touch-action: none; }
+#sheet [data-locked] { cursor: default; }
 .selection { fill: none; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .handle.turn { cursor: grab; }
 .clash { fill: rgb(255 59 48 / .16); stroke: #ff3b30; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }

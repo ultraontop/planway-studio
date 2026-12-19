@@ -311,6 +311,7 @@ function showFound(results, problems) {
   const tables = new Set(rows.map((r) => r.table).filter(Boolean));
   const unplaced = rows.filter((r) => !r.table).length;
   $('readerStatus').textContent = problems.join(' ');
+  for (const problem of problems) toast(problem);
   $('found').hidden = !rows.length;
   if (!rows.length) {
     if (!problems.length) $('readerStatus').textContent = 'No names found. Put “Table 1” above each group of names.';

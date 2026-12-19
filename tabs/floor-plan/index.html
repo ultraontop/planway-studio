@@ -4,11 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Floor Plan · Planway Studio</title>
+  <meta name="description" content="Lay out wedding tables and venue blocks to scale and save an A4 or A3 planning PDF.">
+  <!-- Shown inside the top page, which is the one search engines should list. -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#16161a">
+  <meta property="og:title" content="Floor Plan · Planway Studio">
+  <meta property="og:description" content="Lay out wedding tables and venue blocks to scale and save an A4 or A3 planning PDF.">
+  <meta property="og:image" content="../../assets/og-image.png">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../shared/styles.css">
   <link rel="stylesheet" href="./floor-plan.css">
 </head>
-<body class="plan">
+<body class="plan" data-canvas>
   <aside class="panel" aria-label="Floor plan settings">
     <h1>Floor plan</h1>
     <form id="settings" autocomplete="off">
@@ -90,7 +97,23 @@
             <option value="landscape">Landscape</option>
           </select>
         </label>
-        <label class="check field"><input id="grid" type="checkbox"> Show a 5 ft grid</label>
+        <label class="check field"><input id="grid" type="checkbox"> Show a grid</label>
+        <div id="gridOptions">
+          <div class="pair">
+            <label class="field">Square size (ft) <input id="gridSize" type="number" min="1" max="100" step="any" inputmode="decimal" placeholder="5"></label>
+            <label class="field">Line thickness
+              <select id="gridWidth">
+                <option value="0.1">Fine</option>
+                <option value="0.2">Medium</option>
+                <option value="0.45">Bold</option>
+              </select>
+            </label>
+          </div>
+          <label class="field slider">Line strength <output id="gridStrengthValue" for="gridStrength">12%</output>
+            <input id="gridStrength" type="range" min="4" max="100" step="2">
+          </label>
+          <label class="field">Line color <button type="button" class="swatch" data-color="grid" aria-haspopup="dialog"></button></label>
+        </div>
       </section>
     </form>
   </aside>
@@ -117,7 +140,7 @@
     <div id="stage"><div id="sheet"></div></div>
     <div class="zoombar" role="group" aria-label="Zoom the preview">
       <button type="button" id="zoomOut" class="step" aria-label="Zoom out" title="Zoom out">−</button>
-      <button type="button" id="zoomFit">Fit</button>
+      <button type="button" id="zoomFit">Zoom to fit</button>
       <button type="button" id="zoomIn" class="step" aria-label="Zoom in" title="Zoom in">+</button>
       <output id="zoomValue">100%</output>
     </div>
@@ -136,7 +159,22 @@
       <div class="buttons"><button type="button" id="renumber">Renumber tables</button></div>
     </section>
 
-    <p class="hint" id="nothing">Click a table or block, or a layer above, to change it.</p>
+    <p class="hint" id="nothing">Click anything on the sheet, or a layer above, to move or change it.</p>
+
+    <form id="partProps" class="card" autocomplete="off" hidden>
+      <h2 id="partName">Page part</h2>
+      <label class="field">Size (%) <input id="partScale" type="number" min="25" max="400" step="5"></label>
+      <div class="pair">
+        <label class="field">Move right (mm) <input id="partX" type="number" step="1"></label>
+        <label class="field">Move down (mm) <input id="partY" type="number" step="1"></label>
+      </div>
+      <label class="check field"><input id="partLock" type="checkbox"> Lock in place</label>
+      <div class="buttons">
+        <button type="button" id="partCentre">Center across</button>
+        <button type="button" id="partReset">Reset position</button>
+      </div>
+      <p class="hint">Or drag it on the sheet, and drag its corner to size it.</p>
+    </form>
 
     <form id="props" class="card" autocomplete="off" hidden>
       <h2>Selected item</h2>
@@ -173,18 +211,24 @@
         <div><dt>Delete</dt><dd>Delete</dd></div>
         <div><dt>Deselect</dt><dd>Esc</dd></div>
         <div><dt>Save A4 PDF</dt><dd>Ctrl S</dd></div>
+        <div><dt>Pan</dt><dd>Space drag</dd></div>
+        <div><dt>Zoom to fit</dt><dd>Shift 1</dd></div>
+        <div><dt>Switch tool</dt><dd>Alt 1 2 3</dd></div>
       </dl>
     </section>
   </aside>
 
-  <script src="../../shared/theme.js"></script>
+  <script src="../../shared/store.js"></script>
+  <script src="../../shared/toast.js"></script>
+  <script src="../../shared/frame.js"></script>
+  <script src="../../shared/undo.js"></script>
   <script src="../../shared/picker.js"></script>
   <script src="../../shared/font-list.js"></script>
   <script src="../../shared/fonts.js"></script>
-  <script src="../../shared/brand.js"></script>
   <script src="./layout.js"></script>
   <script src="./scene.js"></script>
   <script src="./pdf.js"></script>
   <script src="./planner.js"></script>
+  <script src="../../shared/canvas.js"></script>
 </body>
 </html>

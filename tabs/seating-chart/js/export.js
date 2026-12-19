@@ -273,6 +273,7 @@ async function savePdf() {
   } catch (error) {
     console.error(error);
     status.textContent = error.friendly ? error.message : 'Couldn’t create the PDF. Try a lower print resolution, or open the app in Chrome or Edge.';
+    toast(status.textContent);
   } finally {
     button.disabled = false;
     button.textContent = 'Save as PDF';
